@@ -1,0 +1,760 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing PII, verification status, and buyer/rentor role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "cnic": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "role": {
+          "type": "string",
+          "enum": ["renter", "owner", "admin"]
+        },
+        "isIdentityVerified": {
+          "type": "boolean"
+        },
+        "memberSince": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "payoutMethodSet": {
+          "type": "boolean"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "totalSpent": {
+          "type": "number",
+          "description": "Live total PKR spent by this user across active and completed bookings"
+        },
+        "activeRentalsCount": {
+          "type": "number",
+          "description": "Live count of active rentals for this user"
+        },
+        "completedRentalsCount": {
+          "type": "number",
+          "description": "Live count of completed rentals for this user"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "phone",
+        "role",
+        "isIdentityVerified",
+        "memberSince",
+        "city",
+        "bio",
+        "payoutMethodSet",
+        "rating",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RentalItem": {
+      "title": "RentalItem",
+      "description": "Equipment listing available for peer-to-peer rental in Pakistan.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Cameras & Optics",
+            "Projectors & AV",
+            "Camping & Outdoor",
+            "Power Tools",
+            "Event & Audio",
+            "Drones & Tech"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "dailyPrice": {
+          "type": "number"
+        },
+        "weeklyPrice": {
+          "type": "number"
+        },
+        "securityDeposit": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150000
+        },
+        "additionalImages": {
+          "type": "array",
+          "description": "Up to 4 additional equipment image URLs or compressed photos"
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Like New", "Excellent", "Good", "Fair"]
+        },
+        "deliveryOption": {
+          "type": "string",
+          "enum": ["Self Pickup", "Local Delivery", "Both Available"]
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "number"
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "ownerAvatar": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "ownerRating": {
+          "type": "number"
+        },
+        "ownerResponseTime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isOwnerVerified": {
+          "type": "boolean"
+        },
+        "rentalConditions": {
+          "type": "array",
+          "description": "Up to 10 rental conditions strings"
+        },
+        "features": {
+          "type": "array",
+          "description": "Up to 10 included equipment feature strings"
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["Available", "Rented", "Reserved"]
+        },
+        "instantBooking": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "description",
+        "dailyPrice",
+        "weeklyPrice",
+        "securityDeposit",
+        "imageUrl",
+        "location",
+        "city",
+        "condition",
+        "deliveryOption",
+        "deliveryFee",
+        "rating",
+        "reviewCount",
+        "ownerId",
+        "ownerName",
+        "ownerAvatar",
+        "ownerRating",
+        "ownerResponseTime",
+        "isOwnerVerified",
+        "rentalConditions",
+        "features",
+        "availability",
+        "instantBooking",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Rental booking lifecycle and PKR escrow deposit tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "itemTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "itemImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Cameras & Optics",
+            "Projectors & AV",
+            "Camping & Outdoor",
+            "Power Tools",
+            "Event & Audio",
+            "Drones & Tech"
+          ]
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "renterId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "renterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "totalDays": {
+          "type": "number"
+        },
+        "dailyRate": {
+          "type": "number"
+        },
+        "rentalSubtotal": {
+          "type": "number"
+        },
+        "securityDeposit": {
+          "type": "number"
+        },
+        "serviceFee": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "totalPaid": {
+          "type": "number"
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["Self Pickup", "Local Delivery"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pending Approval",
+            "Approved",
+            "Ready for Pickup",
+            "In Transit",
+            "Active Rental",
+            "Return Initiated",
+            "Completed",
+            "Cancelled"
+          ]
+        },
+        "pickupLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "pickupCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "depositStatus": {
+          "type": "string",
+          "enum": ["Held in Escrow", "Refunded", "Deduction Pending"]
+        },
+        "returnInspectionPassed": {
+          "type": "boolean"
+        },
+        "hasReviewed": {
+          "type": "boolean"
+        },
+        "reviewRating": {
+          "type": "number"
+        },
+        "reviewText": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["EasyPaisa", "JazzCash", "Visa Card", "Mastercard"]
+        },
+        "paymentAccountName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "paymentMaskedDetail": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Payment Received", "Refunded"]
+        },
+        "paidAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "itemId",
+        "itemTitle",
+        "itemImage",
+        "category",
+        "ownerId",
+        "ownerName",
+        "renterId",
+        "renterName",
+        "startDate",
+        "endDate",
+        "totalDays",
+        "dailyRate",
+        "rentalSubtotal",
+        "securityDeposit",
+        "serviceFee",
+        "deliveryFee",
+        "totalPaid",
+        "deliveryMethod",
+        "status",
+        "pickupLocation",
+        "pickupCode",
+        "depositStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped notification log for bookings, escrow releases, and system alerts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "type": {
+          "type": "string",
+          "enum": ["booking", "deposit", "reminder", "system"]
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "bookingId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "message",
+        "timestamp",
+        "type",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server/Console-managed admin privilege record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "MetaSeed": {
+      "title": "MetaSeed",
+      "description": "Sentinel record tracking one-time demo catalog seeding.",
+      "type": "object",
+      "properties": {
+        "seededBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seededBy", "itemCount", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Demo advance payment record linking buyer, rentor, booking, method, and timestamp.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "bookingId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "itemTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "buyerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amount": { "type": "number" },
+        "rentalEarning": { "type": "number" },
+        "securityDeposit": { "type": "number" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["EasyPaisa", "JazzCash", "Visa Card", "Mastercard"]
+        },
+        "accountHolderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "maskedAccount": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Payment Received", "Completed", "Refunded"]
+        },
+        "paidAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "bookingId",
+        "itemId",
+        "itemTitle",
+        "buyerId",
+        "buyerName",
+        "ownerId",
+        "ownerName",
+        "amount",
+        "rentalEarning",
+        "securityDeposit",
+        "paymentMethod",
+        "accountHolderName",
+        "maskedAccount",
+        "status",
+        "paidAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserRecord": {
+      "title": "UserRecord",
+      "description": "Per-user grouped rental, duration, spend, and payment record stored under /users/{userId}/records/{recordId}.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "recordType": { "type": "string", "enum": ["rental", "earning"] },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "userEmail": { "type": "string", "maxLength": 150 },
+        "bookingId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "paymentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "itemId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "itemTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Cameras & Optics",
+            "Projectors & AV",
+            "Camping & Outdoor",
+            "Power Tools",
+            "Event & Audio",
+            "Drones & Tech"
+          ]
+        },
+        "counterpartyId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "counterpartyName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amountSpent": { "type": "number" },
+        "rentalEarning": { "type": "number" },
+        "securityDeposit": { "type": "number" },
+        "rentedSince": { "type": "string", "maxLength": 40 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "durationDays": { "type": "number" },
+        "durationLabel": { "type": "string", "maxLength": 40 },
+        "bookingStatus": {
+          "type": "string",
+          "enum": [
+            "Pending Approval",
+            "Approved",
+            "Ready for Pickup",
+            "In Transit",
+            "Active Rental",
+            "Return Initiated",
+            "Completed",
+            "Cancelled"
+          ]
+        },
+        "depositStatus": { "type": "string", "enum": ["Held in Escrow", "Refunded", "Deduction Pending"] },
+        "paymentMethod": { "type": "string", "enum": ["EasyPaisa", "JazzCash", "Visa Card", "Mastercard"] },
+        "accountHolderName": { "type": "string", "maxLength": 100 },
+        "maskedAccount": { "type": "string", "maxLength": 60 },
+        "paymentStatus": { "type": "string", "enum": ["Payment Received", "Completed", "Refunded"] },
+        "paidAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "recordType",
+        "userId",
+        "userName",
+        "userEmail",
+        "bookingId",
+        "paymentId",
+        "itemId",
+        "itemTitle",
+        "category",
+        "counterpartyId",
+        "counterpartyName",
+        "amountSpent",
+        "rentalEarning",
+        "securityDeposit",
+        "rentedSince",
+        "startDate",
+        "endDate",
+        "durationDays",
+        "durationLabel",
+        "bookingStatus",
+        "depositStatus",
+        "paymentMethod",
+        "accountHolderName",
+        "maskedAccount",
+        "paymentStatus",
+        "paidAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account documents indexed by Firebase Auth UID with live spend & rental counts."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/UserRecord" },
+      "description": "User-grouped rental, spend, duration, and payment history records stored under each user."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/RentalItem" },
+      "description": "Public rental equipment catalog owned by verified rentors."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Rental bookings shared between the renter (buyer) and item owner (rentor)."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Advance payment history shared between the buyer and rentor."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Private notifications belonging to a specific user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin allowlist records."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSeed" },
+      "description": "Metadata sentinel documents for guarded one-time catalog seeding."
+    }
+  }
+}

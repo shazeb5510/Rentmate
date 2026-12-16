@@ -1,0 +1,6 @@
+{
+  "name": "RentMate - Peer-to-Peer Rental Platform",
+  "description": "Discover, book, and rent cameras, projectors, camping gear, tools, and event equipment with secure deposits, pickup tracking, and AI assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

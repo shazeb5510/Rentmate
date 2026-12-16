@@ -1,0 +1,553 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'shazeb8aug@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'name', 'email', 'phone', 'role', 'isIdentityVerified',
+        'memberSince', 'city', 'bio', 'payoutMethodSet', 'rating', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'name', 'email', 'phone', 'cnic', 'avatar', 'role', 'isIdentityVerified',
+        'memberSince', 'city', 'bio', 'payoutMethodSet', 'rating',
+        'totalSpent', 'activeRentalsCount', 'completedRentalsCount',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.phone is string && data.phone.size() <= 30 &&
+      (!('cnic' in data) || (data.cnic is string && data.cnic.size() <= 30)) &&
+      (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 150000)) &&
+      data.role is string && data.role in ['renter', 'owner', 'admin'] &&
+      data.isIdentityVerified is bool &&
+      data.memberSince is string && data.memberSince.size() <= 40 &&
+      data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+      data.bio is string && data.bio.size() <= 500 &&
+      data.payoutMethodSet is bool &&
+      data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+      (!('totalSpent' in data) || (data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 100000000)) &&
+      (!('activeRentalsCount' in data) || (data.activeRentalsCount is number && data.activeRentalsCount >= 0 && data.activeRentalsCount <= 10000)) &&
+      (!('completedRentalsCount' in data) || (data.completedRentalsCount is number && data.completedRentalsCount >= 0 && data.completedRentalsCount <= 10000)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'category', 'description', 'dailyPrice', 'weeklyPrice',
+        'securityDeposit', 'imageUrl', 'location', 'city', 'condition',
+        'deliveryOption', 'deliveryFee', 'rating', 'reviewCount', 'ownerId',
+        'ownerName', 'ownerAvatar', 'ownerRating', 'ownerResponseTime',
+        'isOwnerVerified', 'rentalConditions', 'features', 'availability',
+        'instantBooking', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'category', 'description', 'dailyPrice', 'weeklyPrice',
+        'securityDeposit', 'imageUrl', 'additionalImages', 'location', 'city', 'condition',
+        'deliveryOption', 'deliveryFee', 'rating', 'reviewCount', 'ownerId',
+        'ownerName', 'ownerAvatar', 'ownerRating', 'ownerResponseTime',
+        'isOwnerVerified', 'rentalConditions', 'features', 'availability',
+        'instantBooking', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+      data.category is string && data.category in [
+        'Cameras & Optics', 'Projectors & AV', 'Camping & Outdoor',
+        'Power Tools', 'Event & Audio', 'Drones & Tech'
+      ] &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 1500 &&
+      data.dailyPrice is number && data.dailyPrice >= 0 && data.dailyPrice <= 500000 &&
+      data.weeklyPrice is number && data.weeklyPrice >= 0 && data.weeklyPrice <= 3000000 &&
+      data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+      data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 150000 &&
+      (!('additionalImages' in data) || (
+        data.additionalImages is list &&
+        data.additionalImages.size() <= 4 &&
+        (data.additionalImages.size() == 0 || (data.additionalImages[0] is string && data.additionalImages[0].size() <= 150000)) &&
+        (data.additionalImages.size() <= 1 || (data.additionalImages[1] is string && data.additionalImages[1].size() <= 150000)) &&
+        (data.additionalImages.size() <= 2 || (data.additionalImages[2] is string && data.additionalImages[2].size() <= 150000)) &&
+        (data.additionalImages.size() <= 3 || (data.additionalImages[3] is string && data.additionalImages[3].size() <= 150000))
+      )) &&
+      data.location is string && data.location.size() >= 1 && data.location.size() <= 120 &&
+      data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+      data.condition is string && data.condition in ['Like New', 'Excellent', 'Good', 'Fair'] &&
+      data.deliveryOption is string && data.deliveryOption in ['Self Pickup', 'Local Delivery', 'Both Available'] &&
+      data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 50000 &&
+      data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+      data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+      data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+      data.ownerAvatar is string && data.ownerAvatar.size() <= 500 &&
+      data.ownerRating is number && data.ownerRating >= 0 && data.ownerRating <= 5 &&
+      data.ownerResponseTime is string && data.ownerResponseTime.size() <= 40 &&
+      data.isOwnerVerified is bool &&
+      data.rentalConditions is list && data.rentalConditions.size() <= 10 &&
+      (data.rentalConditions.size() == 0 || (data.rentalConditions[0] is string && data.rentalConditions[0].size() <= 250)) &&
+      data.features is list && data.features.size() <= 10 &&
+      (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 120)) &&
+      data.availability is string && data.availability in ['Available', 'Rented', 'Reserved'] &&
+      data.instantBooking is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'id', 'itemId', 'itemTitle', 'itemImage', 'category', 'ownerId',
+        'ownerName', 'renterId', 'renterName', 'startDate', 'endDate',
+        'totalDays', 'dailyRate', 'rentalSubtotal', 'securityDeposit',
+        'serviceFee', 'deliveryFee', 'totalPaid', 'deliveryMethod', 'status',
+        'pickupLocation', 'pickupCode', 'depositStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'itemId', 'itemTitle', 'itemImage', 'category', 'ownerId',
+        'ownerName', 'renterId', 'renterName', 'startDate', 'endDate',
+        'totalDays', 'dailyRate', 'rentalSubtotal', 'securityDeposit',
+        'serviceFee', 'deliveryFee', 'totalPaid', 'deliveryMethod', 'status',
+        'pickupLocation', 'pickupCode', 'depositStatus',
+        'returnInspectionPassed', 'hasReviewed', 'reviewRating', 'reviewText',
+        'paymentMethod', 'paymentAccountName', 'paymentMaskedDetail', 'paymentStatus', 'paidAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.itemId) &&
+      isValidId(data.ownerId) &&
+      isValidId(data.renterId) &&
+      data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 160 &&
+      data.itemImage is string && data.itemImage.size() >= 1 && data.itemImage.size() <= 150000 &&
+      data.category is string && data.category in [
+        'Cameras & Optics', 'Projectors & AV', 'Camping & Outdoor',
+        'Power Tools', 'Event & Audio', 'Drones & Tech'
+      ] &&
+      data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+      data.renterName is string && data.renterName.size() >= 1 && data.renterName.size() <= 100 &&
+      data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 20 &&
+      data.endDate is string && data.endDate.size() >= 4 && data.endDate.size() <= 20 &&
+      data.totalDays is number && data.totalDays >= 1 && data.totalDays <= 365 &&
+      data.dailyRate is number && data.dailyRate >= 0 && data.dailyRate <= 500000 &&
+      data.rentalSubtotal is number && data.rentalSubtotal >= 0 && data.rentalSubtotal <= 5000000 &&
+      data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+      data.serviceFee is number && data.serviceFee >= 0 && data.serviceFee <= 1000000 &&
+      data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 50000 &&
+      data.totalPaid is number && data.totalPaid >= 0 && data.totalPaid <= 10000000 &&
+      data.deliveryMethod is string && data.deliveryMethod in ['Self Pickup', 'Local Delivery'] &&
+      data.status is string && data.status in [
+        'Pending Approval', 'Approved', 'Ready for Pickup', 'In Transit',
+        'Active Rental', 'Return Initiated', 'Completed', 'Cancelled'
+      ] &&
+      data.pickupLocation is string && data.pickupLocation.size() >= 1 && data.pickupLocation.size() <= 200 &&
+      data.pickupCode is string && data.pickupCode.size() >= 4 && data.pickupCode.size() <= 20 &&
+      data.depositStatus is string && data.depositStatus in ['Held in Escrow', 'Refunded', 'Deduction Pending'] &&
+      (!('returnInspectionPassed' in data) || data.returnInspectionPassed is bool) &&
+      (!('hasReviewed' in data) || data.hasReviewed is bool) &&
+      (!('reviewRating' in data) || (data.reviewRating is number && data.reviewRating >= 1 && data.reviewRating <= 5)) &&
+      (!('reviewText' in data) || (data.reviewText is string && data.reviewText.size() <= 600)) &&
+      (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod in ['EasyPaisa', 'JazzCash', 'Visa Card', 'Mastercard'])) &&
+      (!('paymentAccountName' in data) || (data.paymentAccountName is string && data.paymentAccountName.size() <= 100)) &&
+      (!('paymentMaskedDetail' in data) || (data.paymentMaskedDetail is string && data.paymentMaskedDetail.size() <= 60)) &&
+      (!('paymentStatus' in data) || (data.paymentStatus is string && data.paymentStatus in ['Payment Received', 'Refunded'])) &&
+      (!('paidAt' in data) || (data.paidAt is string && data.paidAt.size() <= 40)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+        'id', 'bookingId', 'itemId', 'itemTitle', 'buyerId', 'buyerName',
+        'ownerId', 'ownerName', 'amount', 'rentalEarning', 'securityDeposit',
+        'paymentMethod', 'accountHolderName', 'maskedAccount', 'status', 'paidAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'bookingId', 'itemId', 'itemTitle', 'buyerId', 'buyerName',
+        'ownerId', 'ownerName', 'amount', 'rentalEarning', 'securityDeposit',
+        'paymentMethod', 'accountHolderName', 'maskedAccount', 'status', 'paidAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.bookingId) &&
+      isValidId(data.itemId) &&
+      isValidId(data.buyerId) &&
+      isValidId(data.ownerId) &&
+      data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 160 &&
+      data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 100 &&
+      data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+      data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+      data.rentalEarning is number && data.rentalEarning >= 0 && data.rentalEarning <= 5000000 &&
+      data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+      data.paymentMethod is string && data.paymentMethod in ['EasyPaisa', 'JazzCash', 'Visa Card', 'Mastercard'] &&
+      data.accountHolderName is string && data.accountHolderName.size() >= 1 && data.accountHolderName.size() <= 100 &&
+      data.maskedAccount is string && data.maskedAccount.size() >= 1 && data.maskedAccount.size() <= 60 &&
+      data.status is string && data.status in ['Payment Received', 'Completed', 'Refunded'] &&
+      data.paidAt is string && data.paidAt.size() >= 4 && data.paidAt.size() <= 40 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserRecord(data) {
+      return data.keys().hasAll([
+        'id', 'recordType', 'userId', 'userName', 'userEmail', 'bookingId', 'paymentId',
+        'itemId', 'itemTitle', 'category', 'counterpartyId', 'counterpartyName',
+        'amountSpent', 'rentalEarning', 'securityDeposit', 'rentedSince', 'startDate',
+        'endDate', 'durationDays', 'durationLabel', 'bookingStatus', 'depositStatus',
+        'paymentMethod', 'accountHolderName', 'maskedAccount', 'paymentStatus', 'paidAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'recordType', 'userId', 'userName', 'userEmail', 'bookingId', 'paymentId',
+        'itemId', 'itemTitle', 'category', 'counterpartyId', 'counterpartyName',
+        'amountSpent', 'rentalEarning', 'securityDeposit', 'rentedSince', 'startDate',
+        'endDate', 'durationDays', 'durationLabel', 'bookingStatus', 'depositStatus',
+        'paymentMethod', 'accountHolderName', 'maskedAccount', 'paymentStatus', 'paidAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.recordType is string && data.recordType in ['rental', 'earning'] &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userEmail is string && data.userEmail.size() <= 150 &&
+      isValidId(data.bookingId) &&
+      isValidId(data.paymentId) &&
+      isValidId(data.itemId) &&
+      data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 160 &&
+      data.category is string && data.category in [
+        'Cameras & Optics', 'Projectors & AV', 'Camping & Outdoor',
+        'Power Tools', 'Event & Audio', 'Drones & Tech'
+      ] &&
+      isValidId(data.counterpartyId) &&
+      data.counterpartyName is string && data.counterpartyName.size() >= 1 && data.counterpartyName.size() <= 100 &&
+      data.amountSpent is number && data.amountSpent >= 0 && data.amountSpent <= 10000000 &&
+      data.rentalEarning is number && data.rentalEarning >= 0 && data.rentalEarning <= 5000000 &&
+      data.securityDeposit is number && data.securityDeposit >= 0 && data.securityDeposit <= 1000000 &&
+      data.rentedSince is string && data.rentedSince.size() >= 1 && data.rentedSince.size() <= 40 &&
+      data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 20 &&
+      data.endDate is string && data.endDate.size() >= 4 && data.endDate.size() <= 20 &&
+      data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 365 &&
+      data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40 &&
+      data.bookingStatus is string && data.bookingStatus in [
+        'Pending Approval', 'Approved', 'Ready for Pickup', 'In Transit',
+        'Active Rental', 'Return Initiated', 'Completed', 'Cancelled'
+      ] &&
+      data.depositStatus is string && data.depositStatus in ['Held in Escrow', 'Refunded', 'Deduction Pending'] &&
+      data.paymentMethod is string && data.paymentMethod in ['EasyPaisa', 'JazzCash', 'Visa Card', 'Mastercard'] &&
+      data.accountHolderName is string && data.accountHolderName.size() <= 100 &&
+      data.maskedAccount is string && data.maskedAccount.size() <= 60 &&
+      data.paymentStatus is string && data.paymentStatus in ['Payment Received', 'Completed', 'Refunded'] &&
+      data.paidAt is string && data.paidAt.size() <= 40 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'title', 'message', 'timestamp', 'type', 'isRead', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'userName', 'title', 'message', 'timestamp', 'type', 'isRead', 'bookingId', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      (!('userName' in data) || (data.userName is string && data.userName.size() <= 100)) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+      data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 40 &&
+      data.type is string && data.type in ['booking', 'deposit', 'reminder', 'system'] &&
+      data.isRead is bool &&
+      (!('bookingId' in data) || (isValidId(data.bookingId))) &&
+      data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // Users (PII Isolated: Strictly owner or admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          userId == request.auth.uid &&
+          incoming().uid == request.auth.uid &&
+          incoming().isIdentityVerified == false &&
+          incoming().role in ['renter', 'owner']
+        ));
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (userId == request.auth.uid &&
+           incoming().role in ['renter', 'owner'] &&
+           incoming().diff(existing()).affectedKeys().hasOnly([
+             'name', 'phone', 'cnic', 'city', 'bio', 'role', 'avatar', 'payoutMethodSet',
+             'totalSpent', 'activeRentalsCount', 'completedRentalsCount', 'updatedAt'
+           ]))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Per-user grouped records: rental/purchase history, duration, amount spent, and payments
+      match /records/{recordId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(recordId) && (userId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() && isValidId(userId) && isValidId(recordId) && isValidUserRecord(incoming()) &&
+          (userId == request.auth.uid || isAdmin()) &&
+          incoming().id == recordId &&
+          incoming().userId == userId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser() && isValidId(userId) && isValidId(recordId) && isValidUserRecord(incoming()) &&
+          (userId == request.auth.uid || isAdmin()) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().bookingId == existing().bookingId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) && (
+            isAdmin() ||
+            (!(existing().bookingStatus in ['Completed', 'Cancelled']) &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'userName', 'userEmail', 'counterpartyName', 'bookingStatus', 'depositStatus',
+               'paymentStatus', 'amountSpent', 'rentalEarning', 'updatedAt'
+             ]))
+          );
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(recordId) && (
+          isAdmin() ||
+          (userId == request.auth.uid && existing().bookingStatus in ['Pending Approval', 'Cancelled', 'Completed'])
+        );
+      }
+    }
+
+    // Rental Items (Public Catalog, Owner-Managed Writes)
+    match /items/{itemId} {
+      allow get: if isValidId(itemId) && (
+        existing().availability in ['Available', 'Rented', 'Reserved'] ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if resource.data.availability in ['Available', 'Rented', 'Reserved'] ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerifiedUser() && isValidId(itemId) && isValidItem(incoming()) &&
+        incoming().id == itemId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(itemId) && isValidItem(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid &&
+           incoming().diff(existing()).affectedKeys().hasOnly([
+             'title', 'category', 'description', 'dailyPrice', 'weeklyPrice', 'securityDeposit',
+             'imageUrl', 'additionalImages', 'location', 'city', 'condition', 'deliveryOption',
+             'deliveryFee', 'rentalConditions', 'features', 'availability',
+             'instantBooking', 'updatedAt'
+           ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(itemId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Bookings & Escrow Lifecycle (Shared strictly between renter, item owner, and admin)
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (
+        existing().renterId == request.auth.uid ||
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.renterId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().id == bookingId &&
+        incoming().renterId == request.auth.uid &&
+        incoming().depositStatus == 'Held in Escrow' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/items/$(incoming().itemId)) &&
+        get(/databases/$(database)/documents/items/$(incoming().itemId)).data.ownerId == incoming().ownerId && (
+          (get(/databases/$(database)/documents/items/$(incoming().itemId)).data.instantBooking == true && incoming().status == 'Ready for Pickup') ||
+          (get(/databases/$(database)/documents/items/$(incoming().itemId)).data.instantBooking == false && incoming().status == 'Pending Approval')
+        );
+      allow update: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().itemId == existing().itemId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().renterId == existing().renterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          // Action 1: Owner accepts/declines a pending request, OR renter/owner cancels before active rental
+          (existing().ownerId == request.auth.uid &&
+           existing().status == 'Pending Approval' &&
+           incoming().status in ['Approved', 'Ready for Pickup', 'Cancelled'] &&
+           (incoming().status != 'Cancelled' || incoming().depositStatus == 'Refunded') &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'depositStatus', 'updatedAt'])) ||
+          ((existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid) &&
+           existing().status in ['Pending Approval', 'Approved', 'Ready for Pickup'] &&
+           incoming().status == 'Cancelled' &&
+           incoming().depositStatus == 'Refunded' &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'depositStatus', 'updatedAt'])) ||
+          // Action 2: Handoff from Ready/Approved/In Transit -> Active Rental
+          ((existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid) &&
+           existing().status in ['Approved', 'Ready for Pickup', 'In Transit'] &&
+           incoming().status == 'Active Rental' &&
+           incoming().depositStatus == existing().depositStatus &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action 3: Return & escrow refund completion from Active Rental / Return Initiated
+          ((existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid) &&
+           existing().status in ['Active Rental', 'Return Initiated'] &&
+           incoming().status in ['Return Initiated', 'Completed'] &&
+           (incoming().status != 'Completed' || (incoming().depositStatus == 'Refunded' && incoming().returnInspectionPassed == true)) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'depositStatus', 'returnInspectionPassed', 'updatedAt'])) ||
+          // Action 4: Renter submits post-completion review once
+          (existing().renterId == request.auth.uid &&
+           existing().status == 'Completed' &&
+           (!('hasReviewed' in existing()) || existing().hasReviewed == false) &&
+           incoming().hasReviewed == true &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['hasReviewed', 'reviewRating', 'reviewText', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(bookingId) && (
+        isAdmin() ||
+        ((existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid) &&
+         existing().status in ['Pending Approval', 'Cancelled', 'Completed'])
+      );
+    }
+
+    // Payment History (Shared strictly between buyer, rentor, and admin)
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (
+        existing().buyerId == request.auth.uid ||
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().id == paymentId &&
+        incoming().buyerId == request.auth.uid &&
+        incoming().status == 'Payment Received' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/bookings/$(incoming().bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(incoming().bookingId)).data.renterId == request.auth.uid;
+      allow update: if isVerifiedUser() && isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          ((existing().buyerId == request.auth.uid || existing().ownerId == request.auth.uid) &&
+           incoming().status in ['Completed', 'Refunded'] &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(paymentId) && (
+        isAdmin() ||
+        ((existing().buyerId == request.auth.uid || existing().ownerId == request.auth.uid) &&
+         existing().status in ['Completed', 'Refunded'])
+      );
+    }
+
+    // User-Scoped Notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().id == notificationId &&
+        (incoming().userId == request.auth.uid || isAdmin()) &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().userId == request.auth.uid &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['isRead']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(notificationId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // Trusted Admin Allowlist (Read own record only, Console/Server managed)
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list, write: if false;
+    }
+
+    // Guarded Demo Seed Sentinel
+    match /meta/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidId(docId) && docId == 'seed_v1' &&
+        !exists(/databases/$(database)/documents/meta/seed_v1) &&
+        incoming().keys().hasAll(['seededBy', 'itemCount', 'createdAt']) &&
+        incoming().keys().hasOnly(['seededBy', 'itemCount', 'createdAt']) &&
+        incoming().seededBy == request.auth.uid &&
+        incoming().itemCount is number && incoming().itemCount <= 10 &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Startup Connection Probe
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}
